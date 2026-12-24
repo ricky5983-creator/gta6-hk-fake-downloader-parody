@@ -1,0 +1,316 @@
+<!DOCTYPE html>
+<html lang="zh-HK">
+<head>
+<meta charset="UTF-8">
+<title>GTA VI - 香港區預載啟動器</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', 'Microsoft JhengHei', system-ui, sans-serif; user-select: none; }
+  body { background: #07070a; color: #fff; width: 100vw; height: 100vh; overflow: hidden; }
+  .client {
+    width: 100vw; height: 100vh; position: relative;
+    display: flex; flex-direction: column; justify-content: space-between;
+    background: url('bg.jpg') center/cover no-repeat, radial-gradient(circle at 70% 25%, #ff2a85 0%, #6d28d9 40%, #0d0d14 100%);
+  }
+  .overlay {
+    position: absolute; inset: 0; pointer-events: none;
+    background:
+      linear-gradient(to bottom, rgba(7,7,11,0.72) 0%, rgba(7,7,11,0.05) 16%, rgba(7,7,11,0.08) 58%, rgba(7,7,11,0.92) 86%, rgba(7,7,11,0.98) 100%);
+  }
+
+  .topbar, .footer, .prank { position: relative; z-index: 2; }
+
+  /* 頂部狀態列 */
+  .topbar {
+    height: 44px; padding: 0 24px;
+    display: flex; align-items: center; justify-content: space-between;
+    font-size: 12px; color: rgba(255,255,255,0.85);
+    border-bottom: 1px solid rgba(255,255,255,0.1);
+    background: rgba(8,8,12,0.52); backdrop-filter: blur(10px);
+  }
+  .left-meta, .right-meta { display: flex; align-items: center; gap: 16px; }
+  .server-tag { display: flex; align-items: center; gap: 8px; font-weight: 600; color: #fff; }
+  .dot-online { width: 8px; height: 8px; background: #22c55e; border-radius: 50%; box-shadow: 0 0 8px #22c55e; }
+  .pill {
+    padding: 2px 8px; border-radius: 999px; font-size: 11px; font-weight: 700;
+    background: linear-gradient(90deg, #ff2a85, #fb923c); color: #fff; letter-spacing: 0.6px;
+  }
+
+  /* 底部玻璃下載面板 */
+  .footer { padding: 18px 34px 24px; }
+  .dock {
+    background: rgba(10,10,16,0.78); backdrop-filter: blur(14px);
+    border: 1px solid rgba(255,255,255,0.14); border-radius: 10px;
+    padding: 18px 24px; box-shadow: 0 18px 50px rgba(0,0,0,0.65);
+  }
+  .dl-head { display: flex; justify-content: space-between; align-items: flex-end; gap: 16px; margin-bottom: 10px; }
+  .status-line { display: flex; align-items: center; gap: 10px; margin-bottom: 4px; }
+  .dl-status { font-size: 16px; font-weight: 700; color: #fff; }
+  .badge-state {
+    font-size: 11px; font-weight: 700; padding: 2px 8px; border-radius: 4px;
+    background: rgba(255,42,133,0.22); border: 1px solid rgba(255,42,133,0.5); color: #fda4af;
+  }
+  .dl-sub { font-size: 12px; color: #b4b9c8; }
+  .dl-sub span.pkg { color: #f9a8d4; font-family: Consolas, 'Courier New', monospace; }
+
+  .dl-numbers { text-align: right; font-variant-numeric: tabular-nums; flex-shrink: 0; }
+  .dl-pct { font-size: 28px; font-weight: 900; line-height: 1; color: #fff; }
+  .dl-gb { font-size: 13px; color: #f9a8d4; font-weight: 700; margin-top: 3px; }
+
+  .bar-bg {
+    width: 100%; height: 10px; background: rgba(255,255,255,0.14);
+    border-radius: 6px; overflow: hidden; margin-bottom: 12px;
+  }
+  .bar-fill {
+    height: 100%; width: 0%;
+    background: linear-gradient(90deg, #ec4899 0%, #ff2a85 50%, #fb923c 100%);
+    background-size: 200% 100%;
+    animation: shimmer 2.2s linear infinite;
+    transition: width 0.25s linear;
+    box-shadow: 0 0 12px rgba(255,42,133,0.6);
+  }
+  @keyframes shimmer { 0% { background-position: 100% 0; } 100% { background-position: -100% 0; } }
+
+  .dl-bottom { display: flex; justify-content: space-between; align-items: center; gap: 16px; }
+  .metrics { display: flex; flex-wrap: wrap; gap: 18px; font-size: 12px; color: #cbd5e1; font-variant-numeric: tabular-nums; }
+  .metrics strong { color: #fff; font-weight: 700; }
+  .meme-note { font-size: 11px; color: rgba(255,255,255,0.45); margin-top: 8px; display: flex; justify-content: space-between; }
+
+  .btn-group { display: flex; gap: 10px; flex-shrink: 0; }
+  button {
+    border: none; border-radius: 6px; cursor: pointer; font-weight: 700; font-size: 13px; letter-spacing: 0.4px;
+    padding: 10px 26px; transition: opacity 0.15s, transform 0.1s;
+  }
+  button:hover { opacity: 0.92; transform: translateY(-1px); }
+  .btn-primary {
+    background: linear-gradient(90deg, #ff2a85, #f97316); color: #fff;
+    box-shadow: 0 6px 20px rgba(255,42,133,0.4);
+  }
+  .btn-secondary {
+    background: rgba(255,255,255,0.12); color: #fff; border: 1px solid rgba(255,255,255,0.2); display: none;
+  }
+
+  /* 結尾惡搞畫面 */
+  .prank {
+    position: absolute; inset: 0; background: rgba(7,7,11,0.94); backdrop-filter: blur(12px);
+    display: none; flex-direction: column; align-items: center; justify-content: center;
+    text-align: center; padding: 40px; z-index: 20;
+  }
+  .prank h2 { font-size: 40px; color: #ff2a85; margin-bottom: 12px; }
+  .prank p { font-size: 17px; color: #e2e8f0; line-height: 1.75; max-width: 560px; margin-bottom: 24px; }
+</style>
+</head>
+<body>
+<div class="client">
+  <div class="overlay"></div>
+
+  <div class="topbar">
+    <div class="left-meta">
+      <span class="pill">HONG KONG EDITION</span>
+      <div class="server-tag"><span class="dot-online"></span> 伺服器：ASIA-HKG（香港旺角節點 · Ping 4ms）</div>
+    </div>
+    <div class="right-meta">
+      <span>Build v1.0.24-HK</span>
+      <span>Windows 11 / 10 (64-bit)</span>
+    </div>
+  </div>
+
+  <div class="footer">
+    <div class="dock">
+      <div class="dl-head">
+        <div>
+          <div class="status-line">
+            <span class="dl-status" id="statusText">準備好預先載入《Grand Theft Auto VI》</span>
+            <span class="badge-state" id="stateBadge">待命中</span>
+          </div>
+          <div class="dl-sub" id="subText">安裝路徑：C:\Games\GTA_VI_HK_Fake\ ｜ 內容：<span class="pkg" id="pkgName">ultimate_hk_bundle.pak</span></div>
+        </div>
+        <div class="dl-numbers">
+          <div class="dl-pct" id="pctText">0.0%</div>
+          <div class="dl-gb" id="gbText">0.00 / 302.00 GB</div>
+        </div>
+      </div>
+
+      <div class="bar-bg"><div class="bar-fill" id="barFill"></div></div>
+
+      <div class="dl-bottom">
+        <div class="metrics">
+          <span>下載速度：<strong id="netSpeed">0.0 MB/s</strong> <span id="netMbps">(0 Mbps)</span></span>
+          <span>磁碟寫入：<strong id="diskSpeed">0.0 MB/s</strong></span>
+          <span>剩餘時間：<strong id="etaText">—</strong></span>
+        </div>
+        <div class="btn-group">
+          <button class="btn-secondary" id="pauseBtn">暫停</button>
+          <button class="btn-primary" id="startBtn">開始下載 (302 GB)</button>
+        </div>
+      </div>
+
+      <div class="meme-note">
+        <span>※ 純屬二創惡搞 Meme・非官方軟件・無真實遊戲檔案</span>
+        <span>需要磁碟可用空間：302.00 GB</span>
+      </div>
+    </div>
+  </div>
+
+  <div class="prank" id="prankScreen">
+    <h2>預載完成 — 實際檔案：0 KB</h2>
+    <p>恭喜你成功喺香港節點等完 302.00 GB 嘅《GTA VI》！<br>入面其實咩都冇，純粹係一個二創惡搞假下載器。</p>
+    <button class="btn-primary" id="resetBtn">再睇一次</button>
+  </div>
+</div>
+
+<script>
+  const totalGB = 302;
+  const speedMult = 0.5;
+  const packages = [
+    'core_engine_v6.pak',
+    'map_victoria_harbour_4k.pak',
+    'mongkok_neon_shaders.bin',
+    'peak_tram_physics.pak',
+    'kmb_doubledecker_pack.pak',
+    'red_taxi_ai_drift.dat',
+    'star_ferry_water_rt.pak',
+    'audio_cantonese_hk_hq.pak',
+    'cha_chaan_teng_props.pak',
+    'hk_ultimate_textures.pak'
+  ];
+
+  let currentGB = 0;
+  let timer = null;
+  let running = false;
+  let paused = false;
+
+  const startBtn = document.getElementById('startBtn');
+  const pauseBtn = document.getElementById('pauseBtn');
+  const resetBtn = document.getElementById('resetBtn');
+  const statusText = document.getElementById('statusText');
+  const stateBadge = document.getElementById('stateBadge');
+  const pkgName = document.getElementById('pkgName');
+  const pctText = document.getElementById('pctText');
+  const gbText = document.getElementById('gbText');
+  const barFill = document.getElementById('barFill');
+  const netSpeed = document.getElementById('netSpeed');
+  const netMbps = document.getElementById('netMbps');
+  const diskSpeed = document.getElementById('diskSpeed');
+  const etaText = document.getElementById('etaText');
+  const prankScreen = document.getElementById('prankScreen');
+
+  function formatETA(sec) {
+    if (sec <= 0) return '0 秒';
+    if (sec >= 3600) {
+      const h = Math.floor(sec / 3600);
+      const m = Math.round((sec % 3600) / 60);
+      return `${h} 小時 ${m} 分鐘`;
+    }
+    if (sec >= 60) {
+      const m = Math.floor(sec / 60);
+      const s = sec % 60;
+      return `${m} 分 ${s} 秒`;
+    }
+    return `${sec} 秒`;
+  }
+
+  function renderProgress(speedMB) {
+    const pct = (currentGB / totalGB) * 100;
+    const pkgIdx = Math.min(packages.length - 1, Math.floor((pct / 100) * packages.length));
+    const remainSec = Math.round(((totalGB - currentGB) * 1024) / Math.max(speedMB, 1));
+    const writeMB = (speedMB * (0.86 + Math.random() * 0.12)).toFixed(1);
+
+    pctText.textContent = pct.toFixed(1) + '%';
+    gbText.textContent = `${currentGB.toFixed(2)} / ${totalGB.toFixed(2)} GB`;
+    barFill.style.width = pct + '%';
+    pkgName.textContent = packages[pkgIdx];
+    netSpeed.textContent = `${speedMB.toFixed(1)} MB/s`;
+    netMbps.textContent = `(${Math.round(speedMB * 8)} Mbps)`;
+    diskSpeed.textContent = `${writeMB} MB/s`;
+    etaText.textContent = formatETA(remainSec);
+  }
+
+  function finishDownload() {
+    clearInterval(timer);
+    running = false;
+    currentGB = totalGB;
+    pctText.textContent = '100.0%';
+    gbText.textContent = `${totalGB.toFixed(2)} / ${totalGB.toFixed(2)} GB`;
+    barFill.style.width = '100%';
+    statusText.textContent = '下載完成，正在驗證 SHA-256 完整性...';
+    stateBadge.textContent = '驗證中';
+    netSpeed.textContent = '0.0 MB/s';
+    netMbps.textContent = '(0 Mbps)';
+    diskSpeed.textContent = '412.5 MB/s';
+    etaText.textContent = '即將完成';
+    pauseBtn.style.display = 'none';
+    setTimeout(() => { prankScreen.style.display = 'flex'; }, 2000);
+  }
+
+  function tick() {
+    if (paused) return;
+    const speedMB = 45 + Math.random() * 64;
+    currentGB += (speedMB / 1024) * speedMult;
+    if (currentGB >= totalGB) {
+      finishDownload();
+      return;
+    }
+    renderProgress(speedMB);
+  }
+
+  function startDownload() {
+    if (running) return;
+    running = true;
+    paused = false;
+    startBtn.style.display = 'none';
+    pauseBtn.style.display = 'inline-block';
+    pauseBtn.textContent = '暫停';
+    statusText.textContent = '正在從 ASIA-HKG 伺服器預載遊戲資源...';
+    stateBadge.textContent = '下載中';
+    tick();
+    timer = setInterval(tick, 250);
+  }
+
+  function resetAll() {
+    clearInterval(timer);
+    running = false;
+    paused = false;
+    currentGB = 0;
+    prankScreen.style.display = 'none';
+    startBtn.style.display = 'inline-block';
+    pauseBtn.style.display = 'none';
+    statusText.textContent = '準備好預先載入《Grand Theft Auto VI》';
+    stateBadge.textContent = '待命中';
+    pkgName.textContent = 'ultimate_hk_bundle.pak';
+    pctText.textContent = '0.0%';
+    gbText.textContent = `0.00 / ${totalGB.toFixed(2)} GB`;
+    barFill.style.width = '0%';
+    netSpeed.textContent = '0.0 MB/s';
+    netMbps.textContent = '(0 Mbps)';
+    diskSpeed.textContent = '0.0 MB/s';
+    etaText.textContent = '—';
+  }
+
+  startBtn.addEventListener('click', startDownload);
+  resetBtn.addEventListener('click', resetAll);
+  pauseBtn.addEventListener('click', () => {
+    paused = !paused;
+    pauseBtn.textContent = paused ? '繼續下載' : '暫停';
+    stateBadge.textContent = paused ? '已暫停' : '下載中';
+    statusText.textContent = paused ? '下載已暫停' : '正在從 ASIA-HKG 伺服器預載遊戲資源...';
+    if (paused) {
+      netSpeed.textContent = '0.0 MB/s';
+      netMbps.textContent = '(0 Mbps)';
+      diskSpeed.textContent = '0.0 MB/s';
+    }
+  });
+
+  // 影相快捷鍵：按右箭頭鍵每次跳 +10%（方便直接截圖 50% / 90% 畫面），按 R 重置
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'ArrowRight' && running) {
+      currentGB = Math.min(totalGB - 0.5, currentGB + totalGB * 0.1);
+      renderProgress(45 + Math.random() * 64);
+    } else if (e.key.toLowerCase() === 'r') {
+      resetAll();
+    } else if (e.key === ' ' && running) {
+      pauseBtn.click();
+    }
+  });
+</script>
+</body>
+</html>
