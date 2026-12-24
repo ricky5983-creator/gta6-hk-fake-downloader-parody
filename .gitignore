@@ -1,0 +1,22 @@
+# PyInstaller 打包產物與執行檔（切勿上載至 GitHub）
+build/
+dist/
+*.spec
+*.exe
+
+# Python 快取與虛擬環境
+__pycache__/
+*.py[cod]
+*$py.class
+.venv/
+venv/
+env/
+
+# 本機雜檔與編輯器／系統暫存檔
+新增 Text Document.txt
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+desktop.ini
+*.log
